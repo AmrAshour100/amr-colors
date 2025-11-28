@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>مايسترو الألوان | م. عمرو عاشور</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #0f172a;
+            color: #e2e8f0;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none; /* يمنع السحب لعمل ريفريش */
+        }
+        .slider-thumb::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            border: 2px solid #4a5568;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+        canvas {
+            touch-action: none;
+        }
+        .color-card:active {
+            transform: scale(0.95);
+            transition: 0.1s;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-24">
+
+    <!-- Header -->
+    <header class="bg-slate-800 p-4 shadow-lg sticky top-0 z-50 border-b border-slate-700 flex justify-between items-center">
+        <h1 class="text-lg font-bold text-yellow-400 flex items-center gap-2">
+            <i class="fas fa-fill-drip"></i>
+            <span>مايسترو الألوان</span>
+        </h1>
+        <span class="text-[10px] bg-yellow-500/10 text-yellow-500 px-2 py-1 rounded border border-yellow-500/20">نسخة خاصة</span>
+    </header>
+
+    <!-- Tabs -->
+    <div class="flex justify-around bg-slate-800 p-2 border-b border-slate-700 shadow-md sticky top-[60px] z-40">
+        <button onclick="switchTab('palette')" class="tab-btn active flex-1 py-2 text-center rounded-lg bg-yellow-500 text-slate-900 font-bold mx-1 transition-all text-sm" id="btn-palette">
+            <i class="fas fa-swatchbook block text-lg mb-1"></i> الكتالوج
+        </button>
+        <button onclick="switchTab('mixer')" class="tab-btn flex-1 py-2 text-center rounded-lg text-slate-400 hover:bg-slate-700 mx-1 transition-all text-sm" id="btn-mixer">
+            <i class="fas fa-sliders-h block text-lg mb-1"></i> الخلاط
+        </button>
+        <button onclick="switchTab('camera')" class="tab-btn flex-1 py-2 text-center rounded-lg text-slate-400 hover:bg-slate-700 mx-1 transition-all text-sm" id="btn-camera">
+            <i class="fas fa-camera block text-lg mb-1"></i> المطابقة
+        </button>
+    </div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-6 mb-8">
+
+        <!-- TAB 1: PALETTE -->
+        <div id="tab-palette" class="block space-y-4 animate-fade-in">
+            <div class="relative">
+                <input type="text" id="color-search" placeholder="ابحث باسم اللون..." 
+                    class="w-full bg-slate-700 text-white p-3 pr-10 rounded-xl border border-slate-600 focus:border-yellow-500 focus:outline-none shadow-sm transition-all text-sm"
+                    oninput="filterColors()">
+                <i class="fas fa-search absolute right-4 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+            </div>
+            <div id="palette-container" class="space-y-6">
+                <!-- Colors injected here -->
+            </div>
+        </div>
+
+        <!-- TAB 2: MIXER -->
+        <div id="tab-mixer" class="hidden space-y-6">
+            <div class="bg-slate-800 p-6 rounded-2xl shadow-lg border border-slate-700 text-center relative">
+                <div id="mixer-preview" class="w-32 h-32 mx-auto rounded-full border-4 border-slate-600 shadow-2xl mb-4 flex items-center justify-center transition-colors duration-200" style="background-color: #fff;">
+                    <span id="mixer-hex-display" class="bg-black/60 px-2 py-1 rounded text-white font-mono text-xs backdrop-blur-sm">#FFFFFF</span>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 p-5 rounded-2xl shadow-lg border border-slate-700 space-y-6">
+                <!-- Sliders -->
+                <div>
+                    <div class="flex justify-between mb-1 text-xs font-bold">
+                        <label class="text-cyan-400">Cyan (أزرق)</label>
+                        <span id="mixer-c-val" class="text-white">0%</span>
+                    </div>
+                    <input type="range" min="0" max="100" value="0" class="w-full h-2 bg-slate-600 rounded-lg appearance-none slider-thumb accent-cyan-500" oninput="updateMixer()" id="mixer-c">
+                </div>
+                <div>
+                    <div class="flex justify-between mb-1 text-xs font-bold">
+                        <label class="text-pink-400">Magenta (وردي)</label>
+                        <span id="mixer-m-val" class="text-white">0%</span>
+                    </div>
+                    <input type="range" min="0" max="100" value="0" class="w-full h-2 bg-slate-600 rounded-lg appearance-none slider-thumb accent-pink-500" oninput="updateMixer()" id="mixer-m">
+                </div>
+                <div>
+                    <div class="flex justify-between mb-1 text-xs font-bold">
+                        <label class="text-yellow-400">Yellow (أصفر)</label>
+                        <span id="mixer-y-val" class="text-white">0%</span>
+                    </div>
+                    <input type="range" min="0" max="100" value="0" class="w-full h-2 bg-slate-600 rounded-lg appearance-none slider-thumb accent-yellow-500" oninput="updateMixer()" id="mixer-y">
+                </div>
+                <div>
+                    <div class="flex justify-between mb-1 text-xs font-bold">
+                        <label class="text-gray-400">Black (أسود)</label>
+                        <span id="mixer-k-val" class="text-white">0%</span>
+                    </div>
+                    <input type="range" min="0" max="100" value="0" class="w-full h-2 bg-slate-600 rounded-lg appearance-none slider-thumb accent-gray-500" oninput="updateMixer()" id="mixer-k">
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: CAMERA -->
+        <div id="tab-camera" class="hidden space-y-4">
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 flex items-center gap-4">
+                <input type="color" id="target-color-picker" class="w-12 h-12 rounded border-none bg-transparent" value="#ff0000" onchange="updateMatchCalculation()">
+                <div>
+                    <h3 class="font-bold text-yellow-500 text-sm">اللون المطلوب</h3>
+                    <p class="text-xs text-slate-400">اضغط المربع لاختيار اللون</p>
+                </div>
+            </div>
+
+            <label class="block w-full bg-slate-700 p-6 rounded-xl border-2 border-dashed border-slate-500 text-center cursor-pointer active:bg-slate-600 transition">
+                <i class="fas fa-camera text-2xl text-slate-300 mb-2"></i>
+                <p class="text-sm text-slate-300">تصوير العينة</p>
+                <input type="file" accept="image/*" capture="environment" id="image-upload" class="hidden" onchange="handleImageUpload(event)">
+            </label>
+
+            <div class="hidden" id="canvas-container">
+                <p class="text-center text-xs text-yellow-400 mb-2 font-bold animate-pulse">اضغط بإصبعك على اللون في الصورة</p>
+                <canvas id="image-canvas" class="w-full rounded border border-slate-600 bg-black"></canvas>
+            </div>
+
+            <div id="match-result" class="hidden bg-slate-900 p-4 rounded-xl border border-slate-700 text-center">
+                <div class="flex justify-center items-center gap-4 mb-3">
+                    <div class="text-center">
+                        <div id="target-swatch" class="w-10 h-10 rounded-full border border-white mx-auto mb-1"></div>
+                        <span class="text-[10px] text-slate-400">مطلوب</span>
+                    </div>
+                    <div class="text-2xl font-bold text-white" id="match-percentage">0%</div>
+                    <div class="text-center">
+                        <div id="sample-swatch" class="w-10 h-10 rounded-full border border-white mx-auto mb-1"></div>
+                        <span class="text-[10px] text-slate-400">عينتك</span>
+                    </div>
+                </div>
+                <div class="bg-slate-800 p-2 rounded text-sm text-yellow-400 font-bold" id="match-advice">...</div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal -->
+    <div id="selected-color-modal" class="fixed inset-0 bg-black/95 z-[60] hidden flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+        <div class="bg-slate-800 w-full max-w-sm rounded-2xl p-6 border border-slate-600 relative" onclick="event.stopPropagation()">
+            <button onclick="document.getElementById('selected-color-modal').classList.add('hidden')" class="absolute top-4 left-4 text-slate-400"><i class="fas fa-times"></i></button>
+            <h2 class="text-xl font-bold text-white mb-4" id="modal-color-name">اسم اللون</h2>
+            <div id="modal-preview" class="w-full h-24 rounded-lg mb-4 border border-white/10"></div>
+            <div class="grid grid-cols-4 gap-2 text-center mb-4">
+                <div class="bg-slate-700 p-2 rounded"><div class="text-[10px] text-cyan-400">C</div><div id="modal-c" class="font-bold">0</div></div>
+                <div class="bg-slate-700 p-2 rounded"><div class="text-[10px] text-pink-400">M</div><div id="modal-m" class="font-bold">0</div></div>
+                <div class="bg-slate-700 p-2 rounded"><div class="text-[10px] text-yellow-400">Y</div><div id="modal-y" class="font-bold">0</div></div>
+                <div class="bg-slate-700 p-2 rounded"><div class="text-[10px] text-gray-400">K</div><div id="modal-k" class="font-bold">0</div></div>
+            </div>
+            <button onclick="copyToMixer()" class="w-full bg-yellow-500 text-slate-900 font-bold py-3 rounded-xl">نقل للخلاط</button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="fixed bottom-0 left-0 right-0 bg-slate-900 border-t border-slate-700 py-3 z-50">
+        <div class="flex flex-col items-center justify-center">
+            <p class="text-[10px] text-slate-500 mb-1">تصميم وتطوير</p>
+            <p class="text-sm font-bold text-yellow-500 tracking-wide">م/ عمرو عاشور</p>
+        </div>
+    </footer>
+
+    <script>
+        const colorDatabase = {
+            "أساسيات": [
+                { name: "أحمر ناري", c: 0, m: 100, y: 100, k: 0, hex: "#ff0000" },
+                { name: "أزرق ملكي", c: 100, m: 80, y: 0, k: 0, hex: "#0033cc" },
+                { name: "أصفر كناري", c: 0, m: 0, y: 100, k: 0, hex: "#ffeb3b" },
+                { name: "أخضر صريح", c: 100, m: 0, y: 100, k: 0, hex: "#00a859" },
+                { name: "أسود", c: 60, m: 40, y: 40, k: 100, hex: "#000000" },
+                { name: "أبيض", c: 0, m: 0, y: 0, k: 0, hex: "#ffffff" }
+            ],
+            "أزرق وسماوي": [
+                { name: "كحلي", c: 100, m: 90, y: 30, k: 20, hex: "#000080" },
+                { name: "سماوي", c: 100, m: 0, y: 0, k: 0, hex: "#00ffff" },
+                { name: "تركواز", c: 70, m: 0, y: 30, k: 0, hex: "#40e0d0" },
+                { name: "لبني", c: 40, m: 10, y: 0, k: 0, hex: "#87ceeb" }
+            ],
+            "أحمر وبرتقالي": [
+                { name: "نبيتي", c: 0, m: 100, y: 100, k: 50, hex: "#800000" },
+                { name: "فوشيا", c: 0, m: 100, y: 0, k: 0, hex: "#ff00ff" },
+                { name: "برتقالي", c: 0, m: 60, y: 100, k: 0, hex: "#ff6600" },
+                { name: "ذهبي", c: 0, m: 20, y: 100, k: 0, hex: "#ffd700" }
+            ],
+            "أخضر وزيتوني": [
+                { name: "ليموني", c: 20, m: 0, y: 100, k: 0, hex: "#c0ff00" },
+                { name: "زيتوني", c: 40, m: 30, y: 100, k: 10, hex: "#808000" },
+                { name: "جيشي", c: 60, m: 50, y: 80, k: 40, hex: "#4b5320" }
+            ],
+            "ألوان متنوعة": [
+                { name: "بني", c: 40, m: 70, y: 100, k: 50, hex: "#5d4037" },
+                { name: "بيج", c: 0, m: 10, y: 30, k: 0, hex: "#f5f5dc" },
+                { name: "بشرة", c: 0, m: 15, y: 25, k: 0, hex: "#ffe0bd" },
+                { name: "رمادي", c: 0, m: 0, y: 0, k: 50, hex: "#808080" }
+            ]
+        };
+
+        let selectedColor = null;
+
+        function switchTab(id) {
+            ['palette', 'mixer', 'camera'].forEach(t => document.getElementById('tab-'+t).classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('bg-yellow-500', 'text-slate-900'); b.classList.add('text-slate-400'); });
+            document.getElementById('tab-'+id).classList.remove('hidden');
+            let btn = document.getElementById('btn-'+id);
+            btn.classList.add('bg-yellow-500', 'text-slate-900');
+            btn.classList.remove('text-slate-400');
+        }
+
+        function renderColors(filter = "") {
+            const container = document.getElementById('palette-container');
+            container.innerHTML = "";
+            for (const [cat, cols] of Object.entries(colorDatabase)) {
+                const filtered = cols.filter(c => c.name.includes(filter));
+                if (filtered.length) {
+                    const title = document.createElement('h3');
+                    title.className = "text-yellow-500 font-bold text-sm mb-2 border-b border-slate-700";
+                    title.innerText = cat;
+                    container.appendChild(title);
+                    const grid = document.createElement('div');
+                    grid.className = "grid grid-cols-4 gap-2";
+                    filtered.forEach(c => {
+                        grid.innerHTML += `
+                        <button onclick='openModal(${JSON.stringify(c)})' class="color-card bg-slate-800 rounded overflow-hidden border border-slate-700">
+                            <div style="background:${c.hex}" class="h-10 w-full"></div>
+                            <div class="text-[10px] p-1 truncate">${c.name}</div>
+                        </button>`;
+                    });
+                    container.appendChild(grid);
+                }
+            }
+        }
+
+        function openModal(c) {
+            selectedColor = c;
+            document.getElementById('modal-color-name').innerText = c.name;
+            document.getElementById('modal-preview').style.backgroundColor = c.hex;
+            document.getElementById('modal-c').innerText = c.c;
+            document.getElementById('modal-m').innerText = c.m;
+            document.getElementById('modal-y').innerText = c.y;
+            document.getElementById('modal-k').innerText = c.k;
+            document.getElementById('selected-color-modal').classList.remove('hidden');
+        }
+
+        function copyToMixer() {
+            document.getElementById('selected-color-modal').classList.add('hidden');
+            switchTab('mixer');
+            document.getElementById('mixer-c').value = selectedColor.c;
+            document.getElementById('mixer-m').value = selectedColor.m;
+            document.getElementById('mixer-y').value = selectedColor.y;
+            document.getElementById('mixer-k').value = selectedColor.k;
+            updateMixer();
+        }
+
+        function cmykToRgb(c,m,y,k) {
+            c/=100; m/=100; y/=100; k/=100;
+            let r = 1-Math.min(1, c*(1-k)+k);
+            let g = 1-Math.min(1, m*(1-k)+k);
+            let b = 1-Math.min(1, y*(1-k)+k);
+            return {r:Math.round(r*255), g:Math.round(g*255), b:Math.round(b*255)};
+        }
+        function rgbToHex(r,g,b) { return "#" + ((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1); }
+        function hexToRgb(hex) {
+            let r = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return r ? {r:parseInt(r[1],16), g:parseInt(r[2],16), b:parseInt(r[3],16)} : null;
+        }
+
+        function updateMixer() {
+            const c = document.getElementById('mixer-c').value;
+            const m = document.getElementById('mixer-m').value;
+            const y = document.getElementById('mixer-y').value;
+            const k = document.getElementById('mixer-k').value;
+            ['c','m','y','k'].forEach(v => document.getElementById(`mixer-${v}-val`).innerText = document.getElementById(`mixer-${v}`).value + '%');
+            const rgb = cmykToRgb(c,m,y,k);
+            const hex = rgbToHex(rgb.r,rgb.g,rgb.b);
+            document.getElementById('mixer-preview').style.backgroundColor = hex;
+            document.getElementById('mixer-hex-display').innerText = hex.toUpperCase();
+        }
+
+        let sampleRGB = null, targetRGB = {r:255,g:0,b:0};
+        function handleImageUpload(e) {
+            const f = e.target.files[0];
+            if(!f) return;
+            const r = new FileReader();
+            r.onload = function(evt) {
+                const img = new Image();
+                img.onload = function() {
+                    const cvs = document.getElementById('image-canvas');
+                    const ctx = cvs.getContext('2d');
+                    document.getElementById('canvas-container').classList.remove('hidden');
+                    cvs.width = cvs.parentElement.clientWidth;
+                    cvs.height = img.height * (cvs.width/img.width);
+                    ctx.drawImage(img,0,0,cvs.width,cvs.height);
+                    document.getElementById('match-result').classList.add('hidden');
+                }
+                img.src = evt.target.result;
+            }
+            r.readAsDataURL(f);
+        }
+
+        document.getElementById('image-canvas').addEventListener('click', function(e) {
+            const ctx = this.getContext('2d');
+            const p = ctx.getImageData(e.offsetX, e.offsetY, 1, 1).data;
+            sampleRGB = {r:p[0], g:p[1], b:p[2]};
+            calcMatch();
+        });
+
+        function calcMatch() {
+            targetRGB = hexToRgb(document.getElementById('target-color-picker').value);
+            document.getElementById('target-swatch').style.backgroundColor = document.getElementById('target-color-picker').value;
+            document.getElementById('sample-swatch').style.backgroundColor = rgbToHex(sampleRGB.r, sampleRGB.g, sampleRGB.b);
+            
+            const diff = Math.sqrt(Math.pow(targetRGB.r-sampleRGB.r,2) + Math.pow(targetRGB.g-sampleRGB.g,2) + Math.pow(targetRGB.b-sampleRGB.b,2));
+            const pct = Math.max(0, (100 - (diff/441.6*100)).toFixed(1));
+            
+            document.getElementById('match-result').classList.remove('hidden');
+            document.getElementById('match-percentage').innerText = pct + '%';
+            document.getElementById('match-percentage').className = `text-2xl font-bold ${pct>90?'text-green-500':pct>70?'text-yellow-400':'text-red-500'}`;
+            
+            let advice = pct > 95 ? "ممتاز! الألوان متطابقة" : "الدرجة قريبة، جرب تظبط كمية الحبر";
+            if(pct <= 95) {
+                if(sampleRGB.r > targetRGB.r + 20) advice = "اللون فيه أحمر زيادة";
+                else if(sampleRGB.r < targetRGB.r - 20) advice = "زود شوية أحمر (Magenta/Yellow)";
+                else if(sampleRGB.b > targetRGB.b + 20) advice = "اللون فيه أزرق زيادة";
+                else if(sampleRGB.b < targetRGB.b - 20) advice = "زود شوية أزرق (Cyan/Magenta)";
+            }
+            document.getElementById('match-advice').innerText = advice;
+            document.getElementById('match-result').scrollIntoView({behavior:'smooth'});
+        }
+
+        renderColors();
+        updateMixer();
+    </script>
+</body>
+</html>
+
+
+      
